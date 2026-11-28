@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DateRangeFilter } from "@/components/dashboard/date-range-filter";
 import { BusinessComparison } from "@/components/dashboard/business-comparison";
@@ -99,8 +99,6 @@ function App() {
     ) return;
 
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
 
     fetchFinancialData(dateRange, controller.signal)
       .then((movements) => {
@@ -134,8 +132,6 @@ function App() {
     ) return;
 
     const controller = new AbortController();
-    setAlertsLoading(true);
-    setAlertsError(null);
     fetchOutcomeAlerts(dateRange, threshold, controller.signal)
       .then(setAlerts)
       .catch((cause: unknown) => {
@@ -159,11 +155,52 @@ function App() {
   const period = periodStart && periodEnd
     ? `${periodStart} - ${periodEnd}`
     : "All available dates";
+  const parsedThreshold = Number(thresholdInput);
   const thresholdInvalid =
     thresholdInput === "" || parsedThreshold < 0.01 || parsedThreshold > 1;
 
+  function handleViewTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const tabs = Array.from(
+      event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+        '[role="tab"]',
+      ) ?? [],
+    );
+    if (tabs.length === 0) return;
+    const currentIndex = tabs.indexOf(event.currentTarget);
+    let nextIndex: number;
+
+    switch (event.key) {
+      case "ArrowRight":
+        nextIndex = (currentIndex + 1) % tabs.length;
+        break;
+      case "ArrowLeft":
+        nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = tabs.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    nextTab.focus();
+    setActiveView(nextTab.dataset.view === "comparison" ? "comparison" : "dashboard");
+  }
+
   return (
-    <main className="dark min-h-screen bg-background text-foreground">
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:text-foreground"
+      >
+        Skip to main content
+      </a>
+      <main id="main-content" tabIndex={-1} className="dark min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-8">
           <DashboardHeader period={period} />
@@ -173,14 +210,29 @@ function App() {
             facets={facets}
             facetsLoading={facetsLoading}
             facetsError={facetsError}
-            onChange={setDateRange}
+            onChange={(range) => {
+              setDateRange(range);
+              setLoading(true);
+              setError(null);
+              setAlertsLoading(true);
+              setAlertsError(null);
+            }}
           />
 
-          <nav aria-label="Dashboard views" className="flex gap-2 border-b border-border">
+          <nav
+            role="tablist"
+            aria-label="Dashboard views"
+            className="flex gap-2 border-b border-border"
+          >
             <button
               type="button"
               role="tab"
+              id="dashboard-tab"
+              data-view="dashboard"
+              aria-controls="view-panel"
               aria-selected={activeView === "dashboard"}
+              tabIndex={activeView === "dashboard" ? 0 : -1}
+              onKeyDown={handleViewTabKeyDown}
               onClick={() => setActiveView("dashboard")}
               className={`border-b-2 px-3 py-2 text-sm font-medium ${activeView === "dashboard" ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
             >
@@ -189,7 +241,12 @@ function App() {
             <button
               type="button"
               role="tab"
+              id="comparison-tab"
+              data-view="comparison"
+              aria-controls="view-panel"
               aria-selected={activeView === "comparison"}
+              tabIndex={activeView === "comparison" ? 0 : -1}
+              onKeyDown={handleViewTabKeyDown}
               onClick={() => setActiveView("comparison")}
               className={`border-b-2 px-3 py-2 text-sm font-medium ${activeView === "comparison" ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
             >
@@ -197,10 +254,16 @@ function App() {
             </button>
           </nav>
 
+          <section
+            id="view-panel"
+            role="tabpanel"
+            aria-labelledby={`${activeView}-tab`}
+            tabIndex={0}
+          >
           {activeView === "dashboard" ? (
             <>
               {error ? (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive-foreground">
+                <div lang="es" role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive-foreground">
                   {error}
                 </div>
               ) : null}
@@ -232,7 +295,11 @@ function App() {
                 loading={alertsLoading && !dateRangeInvalid && !thresholdInvalid}
                 error={dateRangeInvalid || thresholdInvalid ? null : alertsError}
                 rangeInvalid={dateRangeInvalid}
-                onThresholdChange={setThresholdInput}
+                onThresholdChange={(value) => {
+                  setThresholdInput(value);
+                  setAlertsLoading(true);
+                  setAlertsError(null);
+                }}
               />
             </>
           ) : (
@@ -244,9 +311,11 @@ function App() {
               rangeInvalid={dateRangeInvalid}
             />
           )}
+          </section>
         </div>
       </div>
-    </main>
+      </main>
+    </>
   );
 }
 

@@ -33,6 +33,7 @@ export function DateRangeFilter({
             min={facets?.min_date}
             max={range.endDate ?? facets?.max_date}
             aria-invalid={invalidRange}
+            aria-describedby={invalidRange ? "date-range-error" : undefined}
             onChange={(event) =>
               onChange({ ...range, startDate: event.target.value || undefined })
             }
@@ -47,6 +48,7 @@ export function DateRangeFilter({
             min={range.startDate ?? facets?.min_date}
             max={facets?.max_date}
             aria-invalid={invalidRange}
+            aria-describedby={invalidRange ? "date-range-error" : undefined}
             onChange={(event) =>
               onChange({ ...range, endDate: event.target.value || undefined })
             }
@@ -63,7 +65,7 @@ export function DateRangeFilter({
           </p>
         ) : null}
         {invalidRange ? (
-          <p className="text-destructive" role="alert">
+          <p id="date-range-error" className="text-destructive" role="alert">
             Start date must be on or before end date.
           </p>
         ) : null}

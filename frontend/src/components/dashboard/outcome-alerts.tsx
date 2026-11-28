@@ -41,6 +41,7 @@ export function OutcomeAlerts({
             min="0.01"
             max="1"
             step="0.01"
+            aria-describedby={invalidThreshold ? "threshold-error" : undefined}
             value={threshold}
             onChange={(event) => onThresholdChange(event.target.value)}
             className="h-9 w-24 rounded-md border border-input bg-background px-2 text-sm text-foreground"
@@ -49,7 +50,7 @@ export function OutcomeAlerts({
       </CardHeader>
       <CardContent>
         {invalidThreshold ? (
-          <p role="alert" className="mb-3 text-sm text-destructive">
+          <p id="threshold-error" role="alert" className="mb-3 text-sm text-destructive">
             Enter a ratio from 0.01 to 1.0.
           </p>
         ) : null}
