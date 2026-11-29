@@ -12,8 +12,9 @@ export function DashboardHeader({ period = '2024 — Full Year' }: DashboardHead
           <LayoutDashboard size={18} />
         </span>
         <div>
-          <h1 className="text-xl font-semibold text-foreground tracking-tight">Financial Overview</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">Executive metrics dashboard</p>
+          <p className="text-[10px] font-semibold uppercase text-primary">Finance / Analytics</p>
+          <h1 className="font-serif text-2xl font-semibold text-foreground">Financial Overview</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Executive metrics dashboard</p>
         </div>
       </div>
       <div className="flex items-center gap-2">

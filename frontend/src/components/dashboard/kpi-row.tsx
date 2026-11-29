@@ -11,6 +11,7 @@ interface KPIRowProps {
 export function KPIRow({ metrics, loading }: KPIRowProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {loading ? <p role="status" className="sr-only">Loading key performance indicators</p> : null}
       <KPICard
         label="Total Income"
         value={metrics ? formatCurrency(metrics.totalIncome) : '—'}
