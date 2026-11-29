@@ -1,11 +1,16 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import {
+  Activity,
+  lazy,
+  startTransition,
+  Suspense,
+  useEffect,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DateRangeFilter } from "@/components/dashboard/date-range-filter";
-import { BusinessComparison } from "@/components/dashboard/business-comparison";
 import { OutcomeAlerts } from "@/components/dashboard/outcome-alerts";
 import { KPIRow } from "@/components/dashboard/kpi-row";
-import { IncomeOutcomeChart } from "@/components/dashboard/income-outcome-chart";
-import { ProfitPercentChart } from "@/components/dashboard/profit-percent-chart";
 import {
   type FinancialMovement,
   type DateRange,
@@ -17,6 +22,21 @@ import {
 import { computeKPIs, computeMonthlyData } from "@/lib/financial-utils";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
+const BusinessComparison = lazy(() =>
+  import("@/components/dashboard/business-comparison").then((module) => ({
+    default: module.BusinessComparison,
+  })),
+);
+const IncomeOutcomeChart = lazy(() =>
+  import("@/components/dashboard/income-outcome-chart").then((module) => ({
+    default: module.IncomeOutcomeChart,
+  })),
+);
+const ProfitPercentChart = lazy(() =>
+  import("@/components/dashboard/profit-percent-chart").then((module) => ({
+    default: module.ProfitPercentChart,
+  })),
+);
 
 async function fetchFinancialData(
   range: DateRange,
@@ -63,6 +83,7 @@ async function fetchOutcomeAlerts(
 
 function App() {
   const [activeView, setActiveView] = useState<"dashboard" | "comparison">("dashboard");
+  const [comparisonVisited, setComparisonVisited] = useState(false);
   const [metrics, setMetrics] = useState<KPIMetrics | null>(null);
   const [monthlyData, setMonthlyData] = useState<MonthlyDataPoint[]>([]);
   const [dateRange, setDateRange] = useState<DateRange>({});
@@ -75,6 +96,13 @@ function App() {
   const [alertsError, setAlertsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const startDate = dateRange.startDate;
+  const endDate = dateRange.endDate;
+
+  function changeView(view: "dashboard" | "comparison") {
+    if (view === "comparison") setComparisonVisited(true);
+    startTransition(() => setActiveView(view));
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,14 +121,14 @@ function App() {
 
   useEffect(() => {
     if (
-      dateRange.startDate &&
-      dateRange.endDate &&
-      dateRange.startDate > dateRange.endDate
+      startDate &&
+      endDate &&
+      startDate > endDate
     ) return;
 
     const controller = new AbortController();
 
-    fetchFinancialData(dateRange, controller.signal)
+    fetchFinancialData({ startDate, endDate }, controller.signal)
       .then((movements) => {
         setMetrics(computeKPIs(movements));
         setMonthlyData(computeMonthlyData(movements));
@@ -116,14 +144,14 @@ function App() {
       });
 
     return () => controller.abort();
-  }, [dateRange]);
+  }, [startDate, endDate]);
 
   useEffect(() => {
     const threshold = Number(thresholdInput);
     if (
-      dateRange.startDate &&
-      dateRange.endDate &&
-      dateRange.startDate > dateRange.endDate
+      startDate &&
+      endDate &&
+      startDate > endDate
     ) return;
     if (
       thresholdInput === "" ||
@@ -132,7 +160,7 @@ function App() {
     ) return;
 
     const controller = new AbortController();
-    fetchOutcomeAlerts(dateRange, threshold, controller.signal)
+    fetchOutcomeAlerts({ startDate, endDate }, threshold, controller.signal)
       .then(setAlerts)
       .catch((cause: unknown) => {
         if (cause instanceof Error && cause.name === "AbortError") return;
@@ -143,14 +171,14 @@ function App() {
       });
 
     return () => controller.abort();
-  }, [dateRange, thresholdInput]);
+  }, [startDate, endDate, thresholdInput]);
 
   const periodStart = dateRange.startDate ?? facets?.min_date;
   const periodEnd = dateRange.endDate ?? facets?.max_date;
   const dateRangeInvalid = Boolean(
-    dateRange.startDate &&
-      dateRange.endDate &&
-      dateRange.startDate > dateRange.endDate,
+    startDate &&
+      endDate &&
+      startDate > endDate,
   );
   const period = periodStart && periodEnd
     ? `${periodStart} - ${periodEnd}`
@@ -189,7 +217,7 @@ function App() {
     event.preventDefault();
     const nextTab = tabs[nextIndex];
     nextTab.focus();
-    setActiveView(nextTab.dataset.view === "comparison" ? "comparison" : "dashboard");
+    changeView(nextTab.dataset.view === "comparison" ? "comparison" : "dashboard");
   }
 
   return (
@@ -200,7 +228,7 @@ function App() {
       >
         Skip to main content
       </a>
-      <main id="main-content" tabIndex={-1} className="dark min-h-screen bg-background text-foreground">
+      <main id="main-content" tabIndex={-1} className="dashboard-canvas min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-8">
           <DashboardHeader period={period} />
@@ -233,7 +261,7 @@ function App() {
               aria-selected={activeView === "dashboard"}
               tabIndex={activeView === "dashboard" ? 0 : -1}
               onKeyDown={handleViewTabKeyDown}
-              onClick={() => setActiveView("dashboard")}
+              onClick={() => changeView("dashboard")}
               className={`border-b-2 px-3 py-2 text-sm font-medium ${activeView === "dashboard" ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
             >
               Overview
@@ -247,7 +275,7 @@ function App() {
               aria-selected={activeView === "comparison"}
               tabIndex={activeView === "comparison" ? 0 : -1}
               onKeyDown={handleViewTabKeyDown}
-              onClick={() => setActiveView("comparison")}
+              onClick={() => changeView("comparison")}
               className={`border-b-2 px-3 py-2 text-sm font-medium ${activeView === "comparison" ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
             >
               B2B vs B2C
@@ -260,7 +288,7 @@ function App() {
             aria-labelledby={`${activeView}-tab`}
             tabIndex={0}
           >
-          {activeView === "dashboard" ? (
+          <Activity mode={activeView === "dashboard" ? "visible" : "hidden"}>
             <>
               {error ? (
                 <div lang="es" role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive-foreground">
@@ -275,19 +303,21 @@ function App() {
                 />
               </section>
 
-              <section
-                aria-label="Financial charts"
-                className="grid grid-cols-1 gap-4 xl:grid-cols-2"
-              >
-                <IncomeOutcomeChart
-                  data={dateRangeInvalid ? [] : monthlyData}
-                  loading={loading && !dateRangeInvalid}
-                />
-                <ProfitPercentChart
-                  data={dateRangeInvalid ? [] : monthlyData}
-                  loading={loading && !dateRangeInvalid}
-                />
-              </section>
+              <Suspense fallback={<p role="status" className="sr-only">Loading financial charts</p>}>
+                <section
+                  aria-label="Financial charts"
+                  className="grid grid-cols-1 gap-4 xl:grid-cols-2"
+                >
+                  <IncomeOutcomeChart
+                    data={dateRangeInvalid ? [] : monthlyData}
+                    loading={loading && !dateRangeInvalid}
+                  />
+                  <ProfitPercentChart
+                    data={dateRangeInvalid ? [] : monthlyData}
+                    loading={loading && !dateRangeInvalid}
+                  />
+                </section>
+              </Suspense>
 
               <OutcomeAlerts
                 threshold={thresholdInput}
@@ -302,15 +332,20 @@ function App() {
                 }}
               />
             </>
-          ) : (
-            <BusinessComparison
-              range={dateRange}
-              facets={facets}
-              facetsLoading={facetsLoading}
-              facetsError={facetsError}
-              rangeInvalid={dateRangeInvalid}
-            />
-          )}
+          </Activity>
+          {comparisonVisited ? (
+            <Activity mode={activeView === "comparison" ? "visible" : "hidden"}>
+              <Suspense fallback={<p role="status" className="py-8 text-center text-sm text-muted-foreground">Loading comparison...</p>}>
+                <BusinessComparison
+                  range={dateRange}
+                  facets={facets}
+                  facetsLoading={facetsLoading}
+                  facetsError={facetsError}
+                  rangeInvalid={dateRangeInvalid}
+                />
+              </Suspense>
+            </Activity>
+          ) : null}
           </section>
         </div>
       </div>

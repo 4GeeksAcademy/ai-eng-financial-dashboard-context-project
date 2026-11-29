@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import useSWR from "swr";
 import {
   Bar,
   BarChart,
@@ -40,16 +40,6 @@ interface BusinessGroupData {
   categories: CategoryRevenueItem[];
 }
 
-interface ComparisonData {
-  groups: BusinessGroupData[];
-}
-
-interface ComparisonResult {
-  key: string;
-  data?: ComparisonData;
-  error?: string;
-}
-
 interface BusinessComparisonProps {
   range: DateRange;
   facets: MetricsFacets | null;
@@ -58,8 +48,8 @@ interface BusinessComparisonProps {
   rangeInvalid: boolean;
 }
 
-async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal });
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Request failed: ${response.status}`);
   }
@@ -70,7 +60,6 @@ async function fetchBusinessGroup(
   businessType: BusinessType,
   range: DateRange,
   facets: MetricsFacets,
-  signal: AbortSignal,
 ): Promise<BusinessGroupData> {
   const categoryParams = new URLSearchParams({
     operation_type: "income",
@@ -94,11 +83,9 @@ async function fetchBusinessGroup(
   const [topCategories, summary] = await Promise.all([
     fetchJson<TopCategoryItem[]>(
       `${API_BASE_URL}/api/metrics/categories/top?${categoryParams}`,
-      signal,
     ),
     fetchJson<MetricsSummaryItem[]>(
       `${API_BASE_URL}/api/metrics/summary?${summaryParams}`,
-      signal,
     ),
   ]);
   const availableCategories = facets.categories_by_business_type[businessType];
@@ -123,43 +110,33 @@ export function BusinessComparison({
   facetsError,
   rangeInvalid,
 }: BusinessComparisonProps) {
-  const [result, setResult] = useState<ComparisonResult | null>(null);
-  const requestKey = JSON.stringify([
-    range.startDate ?? null,
-    range.endDate ?? null,
-    facets?.categories_by_business_type ?? null,
-  ]);
-
-  useEffect(() => {
-    if (rangeInvalid || facetsLoading || !facets || facetsError) return;
-
-    const controller = new AbortController();
-    Promise.all(
+  const currentFacets = facets;
+  const key =
+    !rangeInvalid && !facetsLoading && currentFacets && !facetsError
+      ? [
+          "business-comparison",
+          range.startDate ?? null,
+          range.endDate ?? null,
+          currentFacets.categories_by_business_type,
+        ] as const
+      : null;
+  const {
+    data: groups,
+    error: requestError,
+    isLoading: requestLoading,
+  } = useSWR(key, () => {
+    if (!currentFacets) return Promise.resolve([]);
+    return Promise.all(
       BUSINESS_TYPES.map((businessType) =>
-        fetchBusinessGroup(businessType, range, facets, controller.signal),
+        fetchBusinessGroup(businessType, range, currentFacets),
       ),
-    )
-      .then((groups) => {
-        if (!controller.signal.aborted) {
-          setResult({ key: requestKey, data: { groups } });
-        }
-      })
-      .catch((cause: unknown) => {
-        if (cause instanceof Error && cause.name === "AbortError") return;
-        if (!controller.signal.aborted) {
-          setResult({ key: requestKey, error: "Could not load the B2B/B2C comparison." });
-        }
-      });
+    );
+  });
 
-    return () => controller.abort();
-  }, [range, facets, facetsLoading, facetsError, rangeInvalid, requestKey]);
-
-  const currentResult = result?.key === requestKey ? result : null;
-  const comparison = currentResult?.data ?? null;
-  const error = facetsError ?? currentResult?.error ?? null;
+  const error = facetsError ?? (requestError ? "Could not load the B2B/B2C comparison." : null);
   const loading =
-    !rangeInvalid && !error && (facetsLoading || (!currentResult && Boolean(facets)));
-  const chartData = comparison?.groups.map((group) => ({
+    !rangeInvalid && !error && (facetsLoading || (key !== null && requestLoading));
+  const chartData = groups?.map((group) => ({
     businessType: group.businessType,
     totalIncome: group.totalIncome,
   })) ?? [];
@@ -181,10 +158,10 @@ export function BusinessComparison({
           {error}
         </p>
       ) : null}
-      {!rangeInvalid && !loading && !error && comparison ? (
+      {!rangeInvalid && !loading && !error && groups ? (
         <>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {comparison.groups.map((group) => (
+            {groups.map((group) => (
               <Card key={group.businessType} className="border-border/60">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-base font-semibold">

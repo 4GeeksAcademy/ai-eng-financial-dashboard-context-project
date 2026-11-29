@@ -3,40 +3,41 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.97 0.005 240);
-  --foreground: oklch(0.15 0.01 240);
+  --background: oklch(0.98 0.008 150);
+  --foreground: oklch(0.19 0.015 250);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.15 0.01 240);
+  --card-foreground: oklch(0.19 0.015 250);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.15 0.01 240);
-  --primary: oklch(0.55 0.2 255);
+  --popover-foreground: oklch(0.19 0.015 250);
+  --primary: oklch(0.46 0.13 155);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.93 0.01 240);
-  --secondary-foreground: oklch(0.2 0.01 240);
-  --muted: oklch(0.93 0.01 240);
-  --muted-foreground: oklch(0.5 0.01 240);
-  --accent: oklch(0.93 0.01 240);
-  --accent-foreground: oklch(0.2 0.01 240);
+  --secondary: oklch(0.94 0.025 145);
+  --secondary-foreground: oklch(0.24 0.025 250);
+  --muted: oklch(0.95 0.012 150);
+  --muted-foreground: oklch(0.43 0.025 250);
+  --accent: oklch(0.93 0.045 95);
+  --accent-foreground: oklch(0.24 0.025 250);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.88 0.01 240);
-  --input: oklch(0.88 0.01 240);
-  --ring: oklch(0.55 0.2 255);
-  --chart-income: oklch(0.55 0.2 255);
-  --chart-outcome: oklch(0.65 0.18 30);
-  --chart-profit: oklch(0.6 0.16 160);
-  --chart-1: oklch(0.55 0.2 255);
-  --chart-2: oklch(0.65 0.18 30);
-  --chart-3: oklch(0.6 0.16 160);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.627 0.265 303.9);
-  --radius: 0.75rem;
-  --income-badge: oklch(0.93 0.06 155);
-  --income-badge-fg: oklch(0.35 0.12 155);
-  --outcome-badge: oklch(0.95 0.06 25);
-  --outcome-badge-fg: oklch(0.42 0.15 27);
-  --profit-badge: oklch(0.93 0.04 255);
-  --profit-badge-fg: oklch(0.38 0.15 255);
+  --border: oklch(0.87 0.018 155);
+  --input: oklch(0.82 0.022 155);
+  --ring: oklch(0.46 0.13 155);
+  --chart-income: oklch(0.47 0.14 155);
+  --chart-outcome: oklch(0.61 0.18 32);
+  --chart-profit: oklch(0.53 0.13 225);
+  --chart-1: oklch(0.47 0.14 155);
+  --chart-2: oklch(0.61 0.18 32);
+  --chart-3: oklch(0.53 0.13 225);
+  --chart-4: oklch(0.67 0.14 82);
+  --chart-5: oklch(0.56 0.12 290);
+  --radius: 0.5rem;
+  --income-badge: oklch(0.93 0.045 155);
+  --income-badge-fg: oklch(0.34 0.11 155);
+  --outcome-badge: oklch(0.94 0.045 32);
+  --outcome-badge-fg: oklch(0.39 0.12 32);
+  --profit-badge: oklch(0.93 0.035 225);
+  --profit-badge-fg: oklch(0.35 0.09 225);
+  --canvas-grid: oklch(0.54 0.04 155 / 0.075);
 }
 
 .dark {
@@ -115,6 +116,13 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+.dashboard-canvas {
+  background-image:
+    linear-gradient(var(--canvas-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--canvas-grid) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
 
