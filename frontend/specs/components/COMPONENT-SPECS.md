@@ -4,6 +4,31 @@
 **Technology Stack**: React 18+ with TypeScript + Vite  
 **UI Framework**: Custom (Recharts for charts, Tailwind CSS for styling)  
 **State Management**: React hooks + Custom hooks  
+**Reference**: See [TERMINOLOGY-MAPPINGS-AND-GAPS.md](../TERMINOLOGY-MAPPINGS-AND-GAPS.md) for field name conventions
+
+---
+
+## ⚠️ Important: Field Name Conventions
+
+**For all components in this spec:**
+
+| Concept | API Returns | Query Param | Component State | UI Label | Notes |
+|---------|-------------|-------------|-----------------|----------|-------|
+| Expense/Cost | `"outcome"` | `operation_type=outcome` | `operationType` | "Expenses" or "Outcomes" | API uses "outcome", UI can be friendly |
+| Revenue/Income | `"income"` | `operation_type=income` | `operationType` | "Income" or "Revenue" | API uses "income" |
+| Start Date | (minimum of `create_date`) | `start_date=YYYY-MM-DD` | `startDate` | "Start Date" | Query format required |
+| End Date | (maximum of `create_date`) | `end_date=YYYY-MM-DD` | `endDate` | "End Date" | Query format required |
+| Category | enum value | `category=...` | `category` | "Category" | Use exact values only |
+| Business Type | `"B2B"` or `"B2C"` | **Not available for B2B/B2C endpoints** | N/A | "Business Type" | Only for Comparison Widget |
+
+**Category Exact Values** (must match exactly - case sensitive):
+```
+"suppliers"       - Supplier/vendor payments
+"sales"           - Sales revenue
+"operational"     - Operational expenses
+"administrative"  - Administrative costs
+"others"          - Other miscellaneous items
+```
 
 ---
 
@@ -12,8 +37,11 @@
 Three main components implement the financial metrics dashboard functionality:
 
 1. **B2B Dashboard** - Displays B2B financial transactions with filtering
+   - **Important**: Does NOT have business_type filter (endpoint is B2B-locked)
 2. **B2C Dashboard** - Displays B2C financial transactions with filtering
+   - **Important**: Does NOT have business_type filter (endpoint is B2C-locked)
 3. **Comparison Widget** - Shows period-over-period performance metrics
+   - **Important**: HAS optional business_type filter
 
 ---
 
@@ -77,16 +105,16 @@ const [operationType, setOperationType] = useState<OperationType | undefined>(
 │  ├─ Start Date Picker                       │
 │  ├─ End Date Picker                         │
 │  ├─ Category Dropdown                       │
-│  └─ Operation Type Toggle (Income/Outcome)  │
+│  └─ Operation Type: "Income" / "Expenses"   │ ⚠️ See API mapping above
 ├─────────────────────────────────────────────┤
 │  [Stats Summary] (if data)                  │
 │  ├─ Total Transactions                      │
 │  ├─ Total Income                            │
-│  ├─ Total Outcome                           │
+│  ├─ Total Expenses                          │ ⚠️ UI says "Expenses", API says "outcome"
 │  └─ Net Profit                              │
 ├─────────────────────────────────────────────┤
 │  [Data Table/List]                          │
-│  ├─ Date | Category | Operation | Amount   │
+│  ├─ Date | Category | Type | Amount        │
 │  ├─ Row 1                                   │
 │  ├─ Row 2                                   │
 │  └─ ... (paginated if needed)               │
@@ -97,19 +125,22 @@ const [operationType, setOperationType] = useState<OperationType | undefined>(
 └─────────────────────────────────────────────┘
 ```
 
+**⚠️ CRITICAL**: B2B Dashboard does NOT have a business_type filter because the API endpoint `/api/metrics/b2b` always returns B2B-only data.
+
 ### Component Features
 
 **Filter Panel**:
-- Date range picker (optional, independent)
-- Category dropdown (optional): suppliers, sales, operational, administrative, others
-- Operation type toggle (optional): income, outcome
+- Date range picker (optional, independent) - sends as `start_date` and `end_date`
+- Category dropdown (optional): must use exact values: ["suppliers", "sales", "operational", "administrative", "others"]
+- Operation type selector (optional): sends `income` or `outcome` as `operation_type` parameter
 - Reset filters button
 - Auto-fetch on filter change
+- **NO business_type selector** (this endpoint is B2B-locked)
 
 **Data Display**:
 - Table with columns: Date | Category | Type | Amount
 - Format amount as currency ($X,XXX.XX)
-- Color coding: income=green, outcome=red
+- Color coding: income (green), outcome/expense (red)
 - Sortable columns (by date, amount)
 - Pagination if >50 items
 
@@ -124,7 +155,7 @@ const [operationType, setOperationType] = useState<OperationType | undefined>(
 ```typescript
 // Called when user changes filters
 const handleFilterChange = (newFilters: Partial<MetricsFilters>) => {
-  // Update state variables
+  // Update component state (can use camelCase)
   if (newFilters.start_date !== undefined) setStartDate(newFilters.start_date);
   if (newFilters.end_date !== undefined) setEndDate(newFilters.end_date);
   if (newFilters.category !== undefined) setCategory(newFilters.category);
@@ -134,6 +165,7 @@ const handleFilterChange = (newFilters: Partial<MetricsFilters>) => {
   // Notify parent if callback provided
   onFilterChange?.(currentFilters);
   // useB2BMetrics hook re-fetches automatically via useEffect
+  // Hook will send: start_date, end_date, category, operation_type to API
 };
 
 // Reset all filters
@@ -148,6 +180,13 @@ const handleResetFilters = () => {
 const handleSort = (column: 'date' | 'amount') => {
   setSortColumn(column);
   setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+};
+
+// Map UI operation_type display to API value
+const displayOperationType = (type: OperationType): string => {
+  if (type === 'income') return 'Income';
+  if (type === 'outcome') return 'Expenses'; // Friendly UI label
+  return type;
 };
 ```
 
@@ -286,7 +325,7 @@ Display period-over-period financial comparison with automatic previous period c
 interface ComparisonWidgetProps {
   startDate: string;              // Required: ISO date YYYY-MM-DD
   endDate: string;                // Required: ISO date YYYY-MM-DD
-  businessType?: 'B2B' | 'B2C';   // Optional: filter to specific type
+  businessType?: 'B2B' | 'B2C';   // Optional: filter to specific type (sent as query param)
   title?: string;                 // Optional: custom widget title
   variant?: 'compact' | 'full';   // Optional: display variant
 }
@@ -294,15 +333,24 @@ interface ComparisonWidgetProps {
 
 **Note**: Unlike dashboards, `startDate` and `endDate` are **REQUIRED**.
 
+**⚠️ IMPORTANT**: The `businessType` parameter is specific to this widget. It's sent to the API's `/api/metrics/comparison` endpoint as an optional query parameter. The B2B and B2C dashboards do NOT have this parameter because their endpoints are business-type-locked.
+
 ### State Management
 
 **Using custom hook `useMetricsComparison`** *(to be created)*:
 
 ```typescript
+// Without business_type filter: compares all data (B2B + B2C)
+const { data, loading, error } = useMetricsComparison(
+  startDate,
+  endDate
+);
+
+// With business_type filter: compares only that type
 const { data, loading, error } = useMetricsComparison(
   startDate,
   endDate,
-  businessType
+  businessType  // "B2B" or "B2C", optional
 );
 ```
 
@@ -342,20 +390,20 @@ const { data, loading, error } = useMetricsComparison(
 ### Component Features
 
 **Data Display**:
-- Current period value (net profit)
-- Previous period value (net profit)
-- Absolute change (Δ abs)
-- Percentage change (Δ %)
+- Current period value (net profit from API: `current_period`)
+- Previous period value (net profit from API: `previous_period`)
+- Absolute change (from API: `delta_abs`)
+- Percentage change (from API: `delta_pct`, can be null)
 - Trend indicator (↑ for growth, ↓ for decline)
 
 **Formatting**:
 - Amounts: currency format ($X,XXX.XX)
-- Percentages: 2 decimal places with % sign
+- Percentages: 2 decimal places with % sign (from API as number)
 - Trend colors: green for positive, red for negative
 - Status: "Strong Growth", "Slight Growth", "No Change", "Decline", "Strong Decline"
 
 **Edge Cases**:
-- If `delta_pct` is `null`: Show "No previous data for comparison"
+- If `delta_pct` is `null`: Show "No previous data for comparison" (API returns null when previous_period is 0)
 - If both periods are 0: Show "No transactions"
 - If current > previous by >50%: "Strong Growth" ✅
 - If current < previous by >50%: "Strong Decline" ⚠️

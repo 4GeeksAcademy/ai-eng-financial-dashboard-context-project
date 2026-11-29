@@ -3,6 +3,23 @@
 **Location**: `frontend/src/hooks/`  
 **Framework**: React 18+  
 **Pattern**: Custom hooks following React best practices  
+**Reference**: See [TERMINOLOGY-MAPPINGS-AND-GAPS.md](../TERMINOLOGY-MAPPINGS-AND-GAPS.md) for field name conventions  
+
+---
+
+## ⚠️ Important: Parameter Naming Conventions
+
+All hook parameters use **snake_case** to match the API query parameters:
+
+| Parameter | Type | API Usage | Required | Notes |
+|-----------|------|-----------|----------|-------|
+| `start_date` | string | `?start_date=YYYY-MM-DD` | No | ISO date format |
+| `end_date` | string | `?end_date=YYYY-MM-DD` | No | ISO date format |
+| `category` | Category enum | `?category=...` | No | Must be exact value |
+| `operation_type` | OperationType enum | `?operation_type=...` | No | "income" or "outcome" (API uses "outcome", not "expense") |
+| `business_type` | BusinessType enum | `?business_type=...` | No | **ONLY for Comparison** (NOT for B2B/B2C) |
+
+**Category Exact Values**: `"suppliers"`, `"sales"`, `"operational"`, `"administrative"`, `"others"`
 
 ---
 
@@ -11,8 +28,11 @@
 Three custom hooks abstract data fetching and state management for the three main features:
 
 1. `useB2BMetrics` - Fetch and manage B2B transaction data
+   - **NO business_type parameter** (endpoint is B2B-locked)
 2. `useB2CMetrics` - Fetch and manage B2C transaction data
+   - **NO business_type parameter** (endpoint is B2C-locked)
 3. `useMetricsComparison` - Fetch and manage period comparison data
+   - **HAS optional business_type parameter**
 
 All hooks follow identical patterns for consistency and predictability.
 
@@ -53,10 +73,11 @@ function useB2BMetrics(
 
 ```typescript
 interface MetricsFilters {
-  start_date?: string;              // ISO date YYYY-MM-DD
-  end_date?: string;                // ISO date YYYY-MM-DD
-  category?: Category;              // enum: suppliers | sales | operational | administrative | others
-  operation_type?: OperationType;   // enum: income | outcome
+  start_date?: string;              // ISO date YYYY-MM-DD (sent as query param)
+  end_date?: string;                // ISO date YYYY-MM-DD (sent as query param)
+  category?: Category;              // exact: "suppliers"|"sales"|"operational"|"administrative"|"others"
+  operation_type?: OperationType;   // exact: "income" or "outcome" (NOTE: API uses "outcome", not "expense")
+  // NO business_type here - this endpoint always returns B2B
 }
 
 // All parameters optional. undefined/null = no filter
@@ -66,7 +87,7 @@ interface MetricsFilters {
 
 ```typescript
 {
-  data: FinancialMovement[] | null,
+  data: FinancialMovement[] | null,  // Array of transactions with business_type="B2B"
   loading: boolean,
   error: string | null,
   refetch: () => Promise<void>
@@ -235,7 +256,7 @@ Fetch period comparison metrics with automatic previous period calculation.
 function useMetricsComparison(
   startDate: string,                    // Required: YYYY-MM-DD
   endDate: string,                      // Required: YYYY-MM-DD
-  businessType?: 'B2B' | 'B2C'          // Optional: filter type
+  businessType?: 'B2B' | 'B2C'          // Optional: filter type (sent as business_type query param)
 ): UseMetricsReturn<MetricsComparison>
 ```
 
@@ -243,12 +264,16 @@ function useMetricsComparison(
 
 ```typescript
 // startDate: Required ISO date string
+// Sent to API as: ?start_date=YYYY-MM-DD
 // Example: "2026-09-01"
 
 // endDate: Required ISO date string
+// Sent to API as: ?end_date=YYYY-MM-DD
 // Example: "2026-10-31"
 
 // businessType: Optional, filters to specific business type
+// Sent to API as: ?business_type=B2B or ?business_type=B2C
+// If undefined: API returns combined B2B+B2C data
 // Values: undefined (all), "B2B", or "B2C"
 ```
 
@@ -257,16 +282,21 @@ function useMetricsComparison(
 ```typescript
 {
   data: {
-    current_period: number,
-    previous_period: number,
-    delta_abs: number,
-    delta_pct: number | null
+    current_period: number,     // Net value for selected period (from API)
+    previous_period: number,    // Net value for previous period (auto-calculated by API)
+    delta_abs: number,          // Absolute change (from API)
+    delta_pct: number | null    // Percentage change, null if previous_period was 0
   } | null,
   loading: boolean,
   error: string | null,
   refetch: () => Promise<void>
 }
 ```
+
+**⚠️ IMPORTANT**: 
+- This is the ONLY hook that accepts `business_type` parameter
+- B2B and B2C dashboards do NOT have business_type filtering (see useB2BMetrics and useB2CMetrics)
+- The API automatically calculates the previous period based on the duration of the current period
 
 ### Implementation (Key Parts)
 
@@ -281,6 +311,7 @@ const refetch = useCallback(async () => {
   setLoading(true);
   setError(null);
   try {
+    // Calls API with: /api/metrics/comparison?start_date=...&end_date=...&business_type=...
     const result = await metricsService.getComparison(
       startDate,
       endDate,

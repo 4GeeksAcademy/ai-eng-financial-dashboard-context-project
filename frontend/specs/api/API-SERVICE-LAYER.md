@@ -3,6 +3,27 @@
 **Location**: `frontend/src/api/`  
 **Technology**: Vanilla Fetch API (no external HTTP client)  
 **Pattern**: Service-oriented architecture  
+**Reference**: See [TERMINOLOGY-MAPPINGS-AND-GAPS.md](../TERMINOLOGY-MAPPINGS-AND-GAPS.md) for field name and parameter conventions
+
+---
+
+## ⚠️ Important: Field Name Conventions
+
+The API service layer must handle the following naming conventions correctly:
+
+**API Responses** (from backend - never transform):
+- Always uses snake_case: `create_date`, `operation_type`, `business_type`, `current_period`, `delta_abs`, `delta_pct`
+- Keep these field names exactly as returned
+- Example: `{ "create_date": "2026-01-05", "operation_type": "income", ... }`
+
+**Query Parameters** (sent to backend - must be snake_case):
+- API expects snake_case: `start_date`, `end_date`, `category`, `operation_type`, `business_type`
+- Example URL: `?start_date=2026-01-01&end_date=2026-12-31&operation_type=income`
+
+**Terminology Mapping**:
+- API field `operation_type` with value `"outcome"` = "Expenses" in UI
+- API field `operation_type` with value `"income"` = "Income" in UI
+- Keep these names consistent throughout the service layer
 
 ---
 
@@ -13,7 +34,7 @@ The API service layer provides a centralized, type-safe interface to backend end
 ```
 Components
     ↓
-Custom Hooks (useB2BMetrics, useB2CMetrics, etc.)
+Custom Hooks (useB2BMetrics, useB2CMetrics, useMetricsComparison)
     ↓
 API Services (metricsService)
     ↓
@@ -30,9 +51,9 @@ Backend (FastAPI)
 
 ```
 frontend/src/api/
-├── client.ts              # Base fetch client
+├── client.ts              # Base fetch client (generic)
 └── services/
-    └── metrics.ts         # Metrics-specific endpoints
+    └── metrics.ts         # Metrics-specific endpoints (concrete)
 ```
 
 ---
@@ -43,7 +64,7 @@ frontend/src/api/
 `frontend/src/api/client.ts`
 
 ### Purpose
-Provide a reusable, typed fetch wrapper for all API calls.
+Provide a reusable, typed fetch wrapper for all API calls. Handles query parameter serialization and error handling.
 
 ### Implementation
 
@@ -61,7 +82,7 @@ class APIClient {
    * Make a generic HTTP request
    * @param endpoint - Relative path (e.g., "/api/metrics/b2b")
    * @param options - Fetch options
-   * @returns Parsed JSON response
+   * @returns Parsed JSON response (preserves API field names)
    * @throws Error if response is not ok
    */
   async request<T>(
@@ -86,6 +107,7 @@ class APIClient {
         );
       }
 
+      // ⚠️ IMPORTANT: Return response as-is, do NOT transform field names
       return response.json();
     } catch (err) {
       if (err instanceof Error) {

@@ -10,11 +10,12 @@ This directory contains comprehensive specifications for the Financial Dashboard
 
 ## 📖 Quick Start
 
-**New here?** Start with the [Master Index](./README.md) *(this file)* then:
+**New here?** Follow this order:
 
-1. 📄 **[ENDPOINTS-MAPPING.md](./api/ENDPOINTS-MAPPING.md)** - Understand the 3 API endpoints
-2. 📄 **[FETCH-PATTERNS-GUIDE.md](./FETCH-PATTERNS-GUIDE.md)** - Understand the architecture
-3. 🛠️ **Implementation**:
+1. 📋 **[TERMINOLOGY-MAPPINGS-AND-GAPS.md](./TERMINOLOGY-MAPPINGS-AND-GAPS.md)** - Understand field name conventions ⭐ **READ FIRST**
+2. 📄 **[ENDPOINTS-MAPPING.md](./api/ENDPOINTS-MAPPING.md)** - Understand the 3 API endpoints
+3. 📄 **[FETCH-PATTERNS-GUIDE.md](./FETCH-PATTERNS-GUIDE.md)** - Understand the architecture
+4. 🛠️ **Implementation** (in this order):
    - [API-SERVICE-LAYER.md](./api/API-SERVICE-LAYER.md)
    - [HOOKS-SPECS.md](./hooks/HOOKS-SPECS.md)
    - [COMPONENT-SPECS.md](./components/COMPONENT-SPECS.md)
@@ -23,11 +24,18 @@ This directory contains comprehensive specifications for the Financial Dashboard
 
 ## 📚 Documentation by Layer
 
+### ⚠️ IMPORTANT: Terminology & Field Name Mapping
+**Before implementation, read this first:**
+- **[TERMINOLOGY-MAPPINGS-AND-GAPS.md](./TERMINOLOGY-MAPPINGS-AND-GAPS.md)** ⭐ **START HERE**
+  - Resolves all wording/terminology differences between PM specs and actual API field names
+  - Documents exact field names, parameter conventions, and common gotchas
+  - Prevents implementation bugs due to naming mismatches
+
 ### 🌐 API & Backend Integration
 - **[ENDPOINTS-MAPPING.md](./api/ENDPOINTS-MAPPING.md)** - All 3 endpoints with examples
-  - `GET /api/metrics/b2b` - B2B transactions
-  - `GET /api/metrics/b2c` - B2C transactions  
-  - `GET /api/metrics/comparison` - Period comparison
+  - `GET /api/metrics/b2b` - B2B transactions (business_type locked)
+  - `GET /api/metrics/b2c` - B2C transactions (business_type locked)
+  - `GET /api/metrics/comparison` - Period comparison (optional business_type filter)
 
 ### 🔧 Frontend Architecture
 - **[FETCH-PATTERNS-GUIDE.md](./FETCH-PATTERNS-GUIDE.md)** - Existing vs. recommended patterns
