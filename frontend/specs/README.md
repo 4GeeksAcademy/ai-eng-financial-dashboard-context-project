@@ -1,255 +1,206 @@
-# Frontend Specifications
+# Especificación del frontend
 
-**Repository**: 4GeeksAcademy/financial-dashboard-context-project-Cristian87-tech  
-**Branch**: `feature/frontend-specs`  
-**Status**: ✅ Complete and ready for implementation  
+Esta página reúne los contratos de las tres funcionalidades principales del
+dashboard: vistas B2B y B2C, y comparación de periodos. Las rutas y esquemas se
+contrastaron con OpenAPI en `http://localhost:8000/docs`
+(`http://localhost:8000/openapi.json`) y con el comportamiento actual de
+`backend/app/routes.py`.
 
-This directory contains comprehensive specifications for the Financial Dashboard frontend.
+Las peticiones son `GET` y no llevan cuerpo; los filtros se envían como query
+parameters. Las respuestas son JSON. Si FastAPI no puede validar un parámetro,
+la ruta responde `422`.
 
----
+## Tipos TypeScript compartidos
 
-## 📖 Quick Start
+Los nombres JSON y de query parameters conservan `snake_case`, igual que la
+API. `ISODate` es un alias de `string`: TypeScript no valida por sí mismo el
+formato de fecha.
 
-**New here?** Follow this order:
-
-1. 📋 **[TERMINOLOGY-MAPPINGS-AND-GAPS.md](./TERMINOLOGY-MAPPINGS-AND-GAPS.md)** - Understand field name conventions ⭐ **READ FIRST**
-2. 📄 **[ENDPOINTS-MAPPING.md](./api/ENDPOINTS-MAPPING.md)** - Understand the 3 API endpoints
-3. 📄 **[FETCH-PATTERNS-GUIDE.md](./FETCH-PATTERNS-GUIDE.md)** - Understand the architecture
-4. 🛠️ **Implementation** (in this order):
-   - [API-SERVICE-LAYER.md](./api/API-SERVICE-LAYER.md)
-   - [HOOKS-SPECS.md](./hooks/HOOKS-SPECS.md)
-   - [COMPONENT-SPECS.md](./components/COMPONENT-SPECS.md)
-
----
-
-## 📚 Documentation by Layer
-
-### ⚠️ IMPORTANT: Terminology & Field Name Mapping
-**Before implementation, read this first:**
-- **[TERMINOLOGY-MAPPINGS-AND-GAPS.md](./TERMINOLOGY-MAPPINGS-AND-GAPS.md)** ⭐ **START HERE**
-  - Resolves all wording/terminology differences between PM specs and actual API field names
-  - Documents exact field names, parameter conventions, and common gotchas
-  - Prevents implementation bugs due to naming mismatches
-
-### 🌐 API & Backend Integration
-- **[ENDPOINTS-MAPPING.md](./api/ENDPOINTS-MAPPING.md)** - All 3 endpoints with examples
-  - `GET /api/metrics/b2b` - B2B transactions (business_type locked)
-  - `GET /api/metrics/b2c` - B2C transactions (business_type locked)
-  - `GET /api/metrics/comparison` - Period comparison (optional business_type filter)
-
-### 🔧 Frontend Architecture
-- **[FETCH-PATTERNS-GUIDE.md](./FETCH-PATTERNS-GUIDE.md)** - Existing vs. recommended patterns
-  - Current implementation analysis
-  - Proposed service + hooks architecture
-  - Testing patterns
-
-### 🛠️ Implementation Layers
-
-#### Layer 1: API Service
-- **[API-SERVICE-LAYER.md](./api/API-SERVICE-LAYER.md)**
-  - Base API client (fetch wrapper)
-  - Metrics service (typed endpoints)
-  - Configuration & testing
-
-#### Layer 2: Custom Hooks
-- **[HOOKS-SPECS.md](./hooks/HOOKS-SPECS.md)**
-  - `useB2BMetrics(filters?)`
-  - `useB2CMetrics(filters?)`
-  - `useMetricsComparison(startDate, endDate, businessType?)`
-
-#### Layer 3: Components
-- **[COMPONENT-SPECS.md](./components/COMPONENT-SPECS.md)**
-  - B2B Dashboard
-  - B2C Dashboard
-  - Comparison Widget
-
----
-
-## 🎯 Three Main Features
-
-| Feature | Endpoint | Component | Hook |
-|---------|----------|-----------|------|
-| **B2B Dashboard** | `GET /api/metrics/b2b` | `B2BDashboard.tsx` | `useB2BMetrics` |
-| **B2C Dashboard** | `GET /api/metrics/b2c` | `B2CDashboard.tsx` | `useB2CMetrics` |
-| **Comparison** | `GET /api/metrics/comparison` | `ComparisonWidget.tsx` | `useMetricsComparison` |
-
----
-
-## 🗂️ Directory Structure
-
-```
-frontend/specs/
-├── README.md                           ← You are here
-├── FETCH-PATTERNS-GUIDE.md             # Architecture analysis
-│
-├── api/
-│   ├── ENDPOINTS-MAPPING.md            # API documentation
-│   └── API-SERVICE-LAYER.md            # Fetch implementation
-│
-├── components/
-│   └── COMPONENT-SPECS.md              # UI components
-│
-├── hooks/
-│   └── HOOKS-SPECS.md                  # React hooks
-│
-└── state-management/
-    └── (optional future Pinia integration)
-```
-
----
-
-## 🚀 Implementation Roadmap
-
-### Phase 1: Foundation (Weeks 1-2)
-```
-1. Create API layer (src/api/client.ts + services/metrics.ts)
-2. Create .env.local with VITE_API_BASE_URL
-3. Test with live backend
-```
-
-### Phase 2: State (Weeks 1-2)
-```
-1. Create custom hooks (useB2BMetrics, useB2CMetrics, useMetricsComparison)
-2. Add hook tests
-3. Test with live backend
-```
-
-### Phase 3: UI (Weeks 2-3)
-```
-1. Create dashboard filters component
-2. Create B2B and B2C dashboards
-3. Create comparison widget
-4. Add component tests
-```
-
-### Phase 4: Integration (Weeks 3-4)
-```
-1. Update App.tsx to use new components
-2. Create dashboard layout
-3. E2E testing
-4. Deploy
-```
-
----
-
-## 📋 Type Definitions
-
-**Existing** (in `src/lib/financial-types.ts`):
 ```typescript
-export type OperationType = 'income' | 'outcome'
-export type Category = 'suppliers' | 'sales' | 'operational' | 'administrative' | 'others'
-export type BusinessType = 'B2B' | 'B2C'
+export type ISODate = string;
+export type OperationType = "income" | "outcome";
+export type Category =
+  | "suppliers"
+  | "sales"
+  | "operational"
+  | "administrative"
+  | "others";
+export type BusinessType = "B2B" | "B2C";
 
 export interface FinancialMovement {
-  create_date: string
-  amount: number
-  operation_type: OperationType
-  category: Category
-  business_type: BusinessType
+  create_date: ISODate;
+  amount: number;
+  operation_type: OperationType;
+  category: Category;
+  business_type: BusinessType;
 }
-```
 
-**Add to `src/lib/financial-types.ts`**:
-```typescript
 export interface MetricsComparison {
-  current_period: number
-  previous_period: number
-  delta_abs: number
-  delta_pct: number | null
-}
-
-export interface MetricsFilters {
-  start_date?: string
-  end_date?: string
-  category?: Category
-  operation_type?: OperationType
+  current_period: number;
+  previous_period: number;
+  delta_abs: number;
+  delta_pct: number | null;
 }
 ```
 
----
+`amount` es `number`; el esquema OpenAPI no declara un mínimo, máximo ni
+precisión decimal. Las rutas B2B/B2C devuelven movimientos ordenados por fecha;
+el valor de `business_type` de cada movimiento coincide con la ruta solicitada.
 
-## ✅ Verification Checklist
+## 1. Dashboard B2B
 
-**Before implementation, verify:**
-- [ ] Backend is running (`npm run dev` in backend directory)
-- [ ] API docs available at http://localhost:8000/docs
-- [ ] All endpoints responding correctly
-- [ ] Example curl commands work (from ENDPOINTS-MAPPING.md)
-- [ ] Types are complete and correct
+### Endpoint y petición
 
----
+`GET /api/metrics/b2b` — verificado en `/docs` como `Get B2B Metrics`.
 
-## 🧪 Testing
+```typescript
+export interface B2BMetricsRequest {
+  start_date?: ISODate;
+  end_date?: ISODate;
+  category?: Category;
+  operation_type?: OperationType;
+}
+```
 
-Each layer has tests:
-- **API Layer**: Mock fetch, test parameter formatting
-- **Hooks**: Mock service, test state transitions
-- **Components**: Mock hooks, test rendering & interactions
+Todos los campos son query parameters opcionales; si se omiten, no se aplica
+ese filtro.
 
-See specific spec files for test examples.
+| Parámetro | Valores y restricciones |
+|---|---|
+| `start_date` | Fecha válida `YYYY-MM-DD`; incluye movimientos de ese día en adelante. |
+| `end_date` | Fecha válida `YYYY-MM-DD`; incluye movimientos hasta ese día. |
+| `category` | Exactamente `suppliers`, `sales`, `operational`, `administrative` u `others`. |
+| `operation_type` | Exactamente `income` u `outcome`. |
 
----
+No hay un parámetro `business_type`: la ruta devuelve movimientos B2B.
+El contrato OpenAPI acepta fechas individuales, pero no declara que
+`start_date <= end_date`; la UI debe validar el orden antes de solicitar los
+datos.
 
-## 🔗 Related Resources
+### Respuesta
 
-### This Project
-- Backend Docs: http://localhost:8000/docs (when running)
-- Memory Bank: [/memory-bank/](/memory-bank/)
-- Agent Rules: [/.agents/rules/](/.agents/rules/)
-- Main README: [/README.md](/README.md)
+`FinancialMovement[]` (array vacío si ningún movimiento coincide). El esquema
+de cada elemento es el tipo compartido; en esta ruta
+`business_type` es `"B2B"`.
 
-### External
-- [React Hooks](https://react.dev/reference/react)
-- [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API)
-- [TypeScript](https://www.typescriptlang.org/docs/)
+### Casos límite y presentación
 
----
+1. **Los filtros no encuentran movimientos** (por ejemplo, una combinación de
+   categoría y tipo sin coincidencias): mostrar el estado vacío
+   “No se encontraron movimientos. Prueba a cambiar los filtros”; no mostrar
+   un error.
+2. **El inicio es posterior al final**: la API no declara esta restricción y el
+   filtro puede producir un array vacío. La UI debe detener el envío y mostrar
+   una validación junto a las fechas (“La fecha inicial debe ser anterior o
+   igual a la fecha final”), en vez de presentar el caso como falta de datos.
 
-## 📞 Troubleshooting
+## 2. Dashboard B2C
 
-**Backend not connecting?**
-- Check `.env.local` has correct `VITE_API_BASE_URL`
-- Verify backend is running: `curl http://localhost:8000/docs`
+### Endpoint y petición
 
-**404 on API calls?**
-- Verify endpoint path in service layer
-- Check backend logs for errors
+`GET /api/metrics/b2c` — verificado en `/docs` como `Get B2C Metrics`.
 
-**Type errors?**
-- Ensure types are added to `financial-types.ts`
-- Run `npm run type-check` to validate
+```typescript
+export interface B2CMetricsRequest {
+  start_date?: ISODate;
+  end_date?: ISODate;
+  category?: Category;
+  operation_type?: OperationType;
+}
+```
 
----
+Todos los parámetros son opcionales y tienen las mismas reglas de valores y
+fechas que en B2B: fechas `YYYY-MM-DD` inclusivas, `category` en el enum
+indicado y `operation_type` igual a `income` u `outcome`. No se acepta un filtro
+`business_type`; esta ruta devuelve movimientos B2C. La UI debe impedir rangos
+invertidos, ya que el esquema OpenAPI no los rechaza.
 
-## 📝 Guidelines
+### Respuesta
 
-✅ **Do:**
-- Follow the three-layer architecture (API → Hooks → Components)
-- Use TypeScript for all code
-- Test each layer independently
-- Update specs if implementation diverges
-- Document decisions in memory bank
+`FinancialMovement[]`; `business_type` es `"B2C"` en los elementos de esta
+ruta. Si no hay coincidencias, la respuesta es `[]`.
 
-❌ **Don't:**
-- Skip the API layer (centralizes logic)
-- Put fetch calls in components (use hooks)
-- Hardcode API URLs (use env variables)
-- Skip error handling
-- Duplicate code across components
+### Casos límite y presentación
 
----
+1. **Respuesta vacía después de filtrar**: mostrar el estado vacío con una
+   indicación para ajustar o limpiar filtros; ocultar totales basados en datos
+   inexistentes o presentarlos como cero según el diseño del dashboard.
+2. **Fecha con formato/calendario inválido o valor fuera de un enum**: FastAPI
+   responde `422`. La UI debe validar las fechas y limitar las opciones de
+   categoría/tipo a sus valores permitidos; si aun así recibe el error, mostrar
+   un mensaje de validación visible y conservar la selección para corregirla.
 
-## 🎓 Learning Path
+## 3. Comparación de periodos
 
-1. **Understand the API**: Read [ENDPOINTS-MAPPING.md](./api/ENDPOINTS-MAPPING.md)
-2. **Understand the patterns**: Read [FETCH-PATTERNS-GUIDE.md](./FETCH-PATTERNS-GUIDE.md)
-3. **Build the API layer**: Follow [API-SERVICE-LAYER.md](./api/API-SERVICE-LAYER.md)
-4. **Build the hooks**: Follow [HOOKS-SPECS.md](./hooks/HOOKS-SPECS.md)
-5. **Build the components**: Follow [COMPONENT-SPECS.md](./components/COMPONENT-SPECS.md)
+### Endpoint y petición
 
----
+`GET /api/metrics/comparison` — verificado en `/docs` como
+`Get Metrics Comparison`.
 
-**Status**: ✅ All specifications complete  
-**Last Updated**: 2026-11-29  
-**Branch**: `feature/frontend-specs`  
-**Ready for**: Team implementation
+```typescript
+export interface ComparisonRequest {
+  start_date: ISODate;
+  end_date: ISODate;
+  business_type?: BusinessType;
+}
+```
+
+| Parámetro | Valores y restricciones |
+|---|---|
+| `start_date` | Obligatorio; fecha válida `YYYY-MM-DD`; inicio inclusivo del periodo actual. |
+| `end_date` | Obligatorio; fecha válida `YYYY-MM-DD`; final inclusivo del periodo actual. |
+| `business_type` | Opcional; `B2B` o `B2C`. Si se omite, incluye ambos tipos. |
+
+Si falta una fecha o el valor no es válido, la API responde `422`. OpenAPI no
+declara una restricción de orden entre fechas; la UI debe exigir
+`start_date <= end_date` antes de enviar.
+
+El backend compara el saldo neto del periodo actual con el periodo anterior
+calculado a partir de la duración: `delta_abs = current_period -
+previous_period`. `delta_pct` se calcula usando el valor absoluto del periodo
+anterior y es `null` cuando ese valor es cero.
+
+### Respuesta
+
+Un objeto `MetricsComparison` (no un array):
+
+```typescript
+{
+  current_period: number;
+  previous_period: number;
+  delta_abs: number;
+  delta_pct: number | null;
+}
+```
+
+### Casos límite y presentación
+
+1. **`delta_pct` es `null`** porque `previous_period` es cero: mostrar los
+   valores actuales/anterior y el cambio absoluto; en lugar de un porcentaje,
+   indicar “Sin base previa para calcular el porcentaje”. No mostrar `null`,
+   `NaN` ni infinito.
+2. **Falta una fecha, es inválida o el rango está invertido**: los dos primeros
+   casos producen `422`; el rango invertido no está rechazado explícitamente
+   por el contrato de la API. Validar antes de solicitar y mostrar el mensaje
+   en el campo correspondiente; no renderizar una comparación como si fuera
+   válida.
+3. **El cambio es negativo**: mostrar el signo negativo y el porcentaje tal
+   como los devuelve la API, con un indicador visual de descenso; no convertir
+   el valor en crecimiento por usar `abs(previous_period)` en el cálculo.
+
+## Rutas relacionadas, fuera de estas tres llamadas
+
+`/docs` también publica `/api/metrics`, `/api/metrics/facets`,
+`/api/metrics/summary`, `/api/metrics/categories/top` y
+`/api/metrics/alerts`. No son las rutas principales de las tres funcionalidades
+descritas arriba; no asumir que sus modelos o parámetros forman parte de estas
+peticiones.
+
+## Referencias del proyecto
+
+- [Mapa detallado de endpoints](./api/ENDPOINTS-MAPPING.md)
+- [Tipos de respuesta documentados](./api-types.ts)
+- [Especificaciones de componentes](./components/COMPONENT-SPECS.md)
+- [Backend: rutas y modelos](../../backend/app/routes.py)
+- [OpenAPI interactivo](http://localhost:8000/docs) (requiere que el backend
+  esté en ejecución)
