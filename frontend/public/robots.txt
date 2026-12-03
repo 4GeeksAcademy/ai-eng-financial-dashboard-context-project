@@ -1,0 +1,4 @@
+# Internal financial dashboard. Pages carry <meta name="robots" content="noindex">;
+# crawlers must be allowed to fetch the page to see it, so only the API is blocked.
+User-agent: *
+Disallow: /api/
