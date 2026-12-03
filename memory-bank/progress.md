@@ -19,7 +19,6 @@ _Last verified: 2026-09-29, on the commit that added this file._
 |---|---|---|
 | Header says "2024 - Full Year" but data is the last 12 months | `App.tsx` `period=` vs `_year_for_month` | Misleading label |
 | `src/lib/mock-data.ts` is unused 2024 prototype data | no importer (grep) | Dead code that suggests the wrong year |
-| One Spanish error string in an English UI | `App.tsx` `setError(...)` | Inconsistent copy |
 | Plain `npm run dev` can't reach the API outside Compose | proxy target `backend:8000` in `vite.config.ts` | Needs `VITE_API_BASE_URL` when not using Compose |
 | `/health` not reachable via :5173 | only `/api` proxied | Use :8000/health |
 | API types duplicated by hand in backend and frontend | `routes.py` vs `financial-types.ts` | Can drift silently |
@@ -32,7 +31,7 @@ _Last verified: 2026-09-29, on the commit that added this file._
 
 1. ~~Confirm `docker compose up --build`~~ — done, verified in Codespaces.
 2. Derive the header period from the data and delete `mock-data.ts`.
-3. Translate the error banner to English.
+3. ~~Translate the error banner to English~~ — done with the accessibility skill (2026-12-03).
 4. Add a CI workflow running backend pytest and frontend lint/test (both timezones)/build.
 5. Move the business-type filter into a shared helper used by all endpoints.
 

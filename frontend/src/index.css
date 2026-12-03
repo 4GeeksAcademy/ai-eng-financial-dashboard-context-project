@@ -123,3 +123,22 @@ body,
 #root {
   min-height: 100%;
 }
+
+/* Accessibility skill — visible keyboard focus (WCAG 2.4.7). The base layer's
+   outline-ring/50 is 50% opacity; a solid ring keeps >= 3:1 on card and page. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Accessibility skill — respect reduced motion (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
