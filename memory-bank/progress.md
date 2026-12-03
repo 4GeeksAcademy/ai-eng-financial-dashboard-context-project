@@ -25,7 +25,6 @@ _Last verified: 2026-09-29, on the commit that added this file._
 | Business-type filter copied in 4 endpoints | `routes.py` | Risk of inconsistent fixes |
 | No CI | no `.github/` | Tests only run if someone runs them |
 | Python deps unpinned; debugpy + `--reload` always on; CORS `*` with credentials | `requirements.txt`, `backend/Dockerfile`, `main.py` | Fine for a mock, not production-ready |
-| Build warns about a >500 kB chunk | `npm run build` | No observed user impact |
 
 ## Next priorities (derived from the gaps above, not a product roadmap)
 
