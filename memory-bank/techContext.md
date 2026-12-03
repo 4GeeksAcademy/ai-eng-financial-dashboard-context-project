@@ -37,10 +37,12 @@ backend/app/main.py        app + CORS + router
 backend/app/routes.py      models, data generator, helpers, all endpoints
 backend/tests/             pytest (test_routes.py, conftest.py)
 frontend/src/App.tsx       fetch + loading/error state + page layout
-frontend/src/components/dashboard/   feature components (kebab-case files)
+frontend/src/components/dashboard/   feature components (kebab-case files); dashboard-charts.tsx is the lazy Recharts chunk
 frontend/src/components/ui/          card, skeleton primitives
 frontend/src/lib/          types, calculations (+ tests), cn() helper, unused mock-data.ts
 .agents/rules/             rules for agents
+.agents/skills/            vendored community skills (pinned)
+.skills/                   internal project skills
 docs/engineering-findings.md  evidence behind the rules
 ```
 
@@ -51,6 +53,7 @@ docs/engineering-findings.md  evidence behind the rules
 | Run everything | `docker compose up --build` → frontend http://localhost:5173, API http://localhost:8000, docs http://localhost:8000/docs |
 | Backend tests | `cd backend && python -m pytest` |
 | Frontend checks | `cd frontend && npm run lint && npm test && npm run build` |
+| Pre-merge gate | load `.skills/dashboard-pre-merge-qa/SKILL.md` and follow it; reply is a READY/BLOCKED report |
 | Date logic | `TZ=UTC npm test` and `TZ=America/Toronto npm test` |
 
 Details and pitfalls: `.agents/rules/running-and-verifying.md`.
