@@ -6,7 +6,10 @@ Agents working on this project **must**:
   `./.agents/rules`
 
 - Look for available **agent skills** in the directory:  
-  `./.agents/skills`
+  `./.agents/skills` (vendored community skills, see its README)
+
+- Look for **internal project skills** in:  
+  `./.skills` (run `dashboard-pre-merge-qa` before opening a PR)
 
 - Look for the **project memory bank** in:  
   `./memory-bank`  
