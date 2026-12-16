@@ -1,0 +1,4 @@
+# Without this file the SPA fallback answers /robots.txt with index.html,
+# which crawlers cannot parse.
+User-agent: *
+Allow: /

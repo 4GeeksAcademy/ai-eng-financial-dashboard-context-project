@@ -1,0 +1,92 @@
+{
+  "desktop": {
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 82,
+      "agentic-browsing": 50
+    },
+    "performance_runs": [
+      100,
+      100,
+      100,
+      100,
+      100
+    ],
+    "metrics": {
+      "first-contentful-paint": "0.2 s",
+      "largest-contentful-paint": "0.5 s",
+      "total-blocking-time": "60 ms",
+      "cumulative-layout-shift": "0.011",
+      "speed-index": "0.5 s",
+      "server-response-time": "Root document took 0 ms"
+    },
+    "numeric": {
+      "first-contentful-paint": 206.996,
+      "largest-contentful-paint": 527.245,
+      "total-blocking-time": 64.5,
+      "cumulative-layout-shift": 0.011,
+      "speed-index": 512.887,
+      "server-response-time": 2,
+      "total-byte-weight": 223025
+    },
+    "failed": [
+      "ard-schema: ARD manifest is invalid",
+      "llms-txt: llms.txt does not follow recommendations",
+      "meta-description: Document does not have a meta description",
+      "network-dependency-tree-insight: Network dependency tree",
+      "render-blocking-insight: Render-blocking requests",
+      "robots-txt: robots.txt is not valid [14 errors found]",
+      "unused-javascript: Reduce unused JavaScript [Est savings of 73 KiB]",
+      "valid-source-maps: Missing source maps for large first-party JavaScript"
+    ]
+  },
+  "mobile": {
+    "scores": {
+      "performance": 89,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 82,
+      "agentic-browsing": 50
+    },
+    "performance_runs": [
+      90,
+      89,
+      88,
+      87,
+      90
+    ],
+    "metrics": {
+      "first-contentful-paint": "0.8 s",
+      "largest-contentful-paint": "2.3 s",
+      "total-blocking-time": "410 ms",
+      "cumulative-layout-shift": "0.014",
+      "speed-index": "1.3 s",
+      "server-response-time": "Root document took 0 ms"
+    },
+    "numeric": {
+      "first-contentful-paint": 760.726,
+      "largest-contentful-paint": 2267.907,
+      "total-blocking-time": 408.5,
+      "cumulative-layout-shift": 0.014,
+      "speed-index": 1289.706,
+      "server-response-time": 1,
+      "total-byte-weight": 223025
+    },
+    "failed": [
+      "ard-schema: ARD manifest is invalid",
+      "bootup-time: Reduce JavaScript execution time [1.9 s]",
+      "llms-txt: llms.txt does not follow recommendations",
+      "mainthread-work-breakdown: Minimize main-thread work [2.9 s]",
+      "max-potential-fid: Max Potential First Input Delay [400 ms]",
+      "meta-description: Document does not have a meta description",
+      "network-dependency-tree-insight: Network dependency tree",
+      "render-blocking-insight: Render-blocking requests [Est savings of 140 ms]",
+      "robots-txt: robots.txt is not valid [14 errors found]",
+      "total-blocking-time: Total Blocking Time [410 ms]",
+      "unused-javascript: Reduce unused JavaScript [Est savings of 71 KiB]",
+      "valid-source-maps: Missing source maps for large first-party JavaScript"
+    ]
+  }
+}

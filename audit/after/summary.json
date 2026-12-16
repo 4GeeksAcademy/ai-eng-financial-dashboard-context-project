@@ -1,0 +1,82 @@
+{
+  "desktop": {
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "agentic-browsing": 50
+    },
+    "performance_runs": [
+      100,
+      100,
+      100,
+      100,
+      100
+    ],
+    "metrics": {
+      "first-contentful-paint": "0.2 s",
+      "largest-contentful-paint": "0.2 s",
+      "total-blocking-time": "40 ms",
+      "cumulative-layout-shift": "0",
+      "speed-index": "0.4 s",
+      "server-response-time": "Root document took 0 ms"
+    },
+    "numeric": {
+      "first-contentful-paint": 213.303,
+      "largest-contentful-paint": 213.303,
+      "total-blocking-time": 37,
+      "cumulative-layout-shift": 0,
+      "speed-index": 427.189,
+      "server-response-time": 1,
+      "total-byte-weight": 229175
+    },
+    "failed": [
+      "ard-schema: ARD manifest is invalid",
+      "llms-txt: llms.txt does not follow recommendations",
+      "network-dependency-tree-insight: Network dependency tree",
+      "render-blocking-insight: Render-blocking requests",
+      "unused-javascript: Reduce unused JavaScript [Est savings of 46 KiB]"
+    ]
+  },
+  "mobile": {
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "agentic-browsing": 50
+    },
+    "performance_runs": [
+      100,
+      100,
+      99,
+      100,
+      100
+    ],
+    "metrics": {
+      "first-contentful-paint": "0.8 s",
+      "largest-contentful-paint": "1.6 s",
+      "total-blocking-time": "40 ms",
+      "cumulative-layout-shift": "0",
+      "speed-index": "0.8 s",
+      "server-response-time": "Root document took 10 ms"
+    },
+    "numeric": {
+      "first-contentful-paint": 765.999,
+      "largest-contentful-paint": 1630.999,
+      "total-blocking-time": 41.5,
+      "cumulative-layout-shift": 0,
+      "speed-index": 765.999,
+      "server-response-time": 6,
+      "total-byte-weight": 122937
+    },
+    "failed": [
+      "ard-schema: ARD manifest is invalid",
+      "llms-txt: llms.txt does not follow recommendations",
+      "network-dependency-tree-insight: Network dependency tree",
+      "render-blocking-insight: Render-blocking requests [Est savings of 140 ms]",
+      "unused-javascript: Reduce unused JavaScript [Est savings of 25 KiB]"
+    ]
+  }
+}
