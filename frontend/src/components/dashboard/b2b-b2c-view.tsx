@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
+import { useDashboardRequest } from '@/lib/use-dashboard-request'
+import { RequestError } from './request-error'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { type TopCategoryItem } from '@/lib/financial-types'
@@ -19,6 +21,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ""
 /* ────────────── helpers ────────────── */
 
 async function fetchTopCategories(
+  signal: AbortSignal,
   businessType: 'B2B' | 'B2C',
   startDate?: string,
   endDate?: string,
@@ -31,13 +34,14 @@ async function fetchTopCategories(
   if (startDate) params.set('start_date', startDate)
   if (endDate) params.set('end_date', endDate)
 
-  const res = await fetch(`${API_BASE_URL}/api/metrics/categories/top?${params}`)
+  const res = await fetch(`${API_BASE_URL}/api/metrics/categories/top?${params}`, { signal })
   if (!res.ok) throw new Error(`Failed to fetch top categories: ${res.status}`)
   return res.json()
 }
 
 /** Fetch monthly income summary for a business type and compute the grand total. */
 async function fetchBusinessTotalIncome(
+  signal: AbortSignal,
   businessType: 'B2B' | 'B2C',
   startDate?: string,
   endDate?: string,
@@ -50,7 +54,7 @@ async function fetchBusinessTotalIncome(
   if (startDate) params.set('start_date', startDate)
   if (endDate) params.set('end_date', endDate)
 
-  const res = await fetch(`${API_BASE_URL}/api/metrics/summary?${params}`)
+  const res = await fetch(`${API_BASE_URL}/api/metrics/summary?${params}`, { signal })
   if (!res.ok) throw new Error(`Failed to fetch summary: ${res.status}`)
 
   const data: { income: number }[] = await res.json()
@@ -87,7 +91,7 @@ function CategoryTable({ title, items, totalIncome, loading }: CategoryTableProp
             No income data available for this period.
           </p>
         ) : (
-          <table className="w-full text-sm">
+          <table aria-label={title} className="w-full text-sm">
             <thead>
               <tr className="border-b border-border">
                 <th className="text-left font-medium text-muted-foreground pb-2 pr-4">Category</th>
@@ -162,11 +166,6 @@ export function B2bB2cView({ globalStartDate, globalEndDate }: B2bB2cViewProps) 
   const [startDate, setStartDate] = useState(globalStartDate ?? "")
   const [endDate, setEndDate] = useState(globalEndDate ?? "")
 
-  const [b2bCategories, setB2bCategories] = useState<TopCategoryItem[]>([])
-  const [b2cCategories, setB2cCategories] = useState<TopCategoryItem[]>([])
-  const [b2bTotal, setB2bTotal] = useState(0)
-  const [b2cTotal, setB2cTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
 
   // Sync with global dates when they change (but allow local override)
   useEffect(() => {
@@ -177,37 +176,17 @@ export function B2bB2cView({ globalStartDate, globalEndDate }: B2bB2cViewProps) 
     if (globalEndDate !== undefined) setEndDate(globalEndDate)
   }, [globalEndDate])
 
-  const loadData = useCallback(() => {
-    setLoading(true)
-
-    const sd = startDate || undefined
-    const ed = endDate || undefined
-
-    Promise.all([
-      fetchTopCategories('B2B', sd, ed),
-      fetchTopCategories('B2C', sd, ed),
-      fetchBusinessTotalIncome('B2B', sd, ed),
-      fetchBusinessTotalIncome('B2C', sd, ed),
+  const loadData = useCallback(async (signal: AbortSignal) => {
+    const [b2bCategories, b2cCategories, b2bTotal, b2cTotal] = await Promise.all([
+      fetchTopCategories(signal, 'B2B', startDate, endDate),
+      fetchTopCategories(signal, 'B2C', startDate, endDate),
+      fetchBusinessTotalIncome(signal, 'B2B', startDate, endDate),
+      fetchBusinessTotalIncome(signal, 'B2C', startDate, endDate),
     ])
-      .then(([b2bCats, b2cCats, b2bTotalInc, b2cTotalInc]) => {
-        setB2bCategories(b2bCats)
-        setB2cCategories(b2cCats)
-        setB2bTotal(b2bTotalInc)
-        setB2cTotal(b2cTotalInc)
-      })
-      .catch(() => {
-        // Silently fail — tables will show empty state
-        setB2bCategories([])
-        setB2cCategories([])
-        setB2bTotal(0)
-        setB2cTotal(0)
-      })
-      .finally(() => setLoading(false))
+    return { b2bCategories, b2cCategories, b2bTotal, b2cTotal }
   }, [startDate, endDate])
-
-  useEffect(() => {
-    loadData()
-  }, [loadData])
+  const { data, loading, failed, retry } = useDashboardRequest(loadData)
+  const { b2bCategories = [], b2cCategories = [], b2bTotal = 0, b2cTotal = 0 } = data ?? {}
 
   const chartData = [
     { name: 'B2B', income: b2bTotal },
@@ -244,7 +223,10 @@ export function B2bB2cView({ globalStartDate, globalEndDate }: B2bB2cViewProps) 
         </div>
       </div>
 
-      {/* Two parallel tables */}
+      {failed ? (
+        <RequestError message="Could not load the B2B vs B2C comparison." onRetry={retry} />
+      ) : (
+      <>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <CategoryTable
           title="B2B Income Categories"
@@ -263,8 +245,8 @@ export function B2bB2cView({ globalStartDate, globalEndDate }: B2bB2cViewProps) 
       {/* Comparison bar chart */}
       <Card className="border-border/60">
         <CardHeader className="pb-4">
-          <CardTitle className="text-base font-semibold">B2B vs B2C — Total Income</CardTitle>
-          <CardDescription>Comparison of total revenue by business line</CardDescription>
+          <CardTitle id="comparison-title" className="text-base font-semibold">B2B vs B2C — Total Income</CardTitle>
+          <CardDescription id="comparison-description">Comparison of total revenue by business line</CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -275,7 +257,12 @@ export function B2bB2cView({ globalStartDate, globalEndDate }: B2bB2cViewProps) 
             </div>
           ) : (
             <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+              <BarChart
+                aria-labelledby="comparison-title"
+                aria-describedby="comparison-description"
+                data={chartData}
+                margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" strokeOpacity={0.6} />
                 <XAxis
                   dataKey="name"
@@ -308,6 +295,8 @@ export function B2bB2cView({ globalStartDate, globalEndDate }: B2bB2cViewProps) 
           )}
         </CardContent>
       </Card>
+      </>
+      )}
     </div>
   )
 }

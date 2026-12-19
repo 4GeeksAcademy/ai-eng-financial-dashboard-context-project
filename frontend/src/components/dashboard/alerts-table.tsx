@@ -2,19 +2,22 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Skeleton } from '@/components/ui/skeleton'
 import { type MetricsAlert } from '@/lib/financial-types'
 import { AlertTriangle } from 'lucide-react'
+import { RequestError } from './request-error'
 
 interface AlertsTableProps {
   alerts: MetricsAlert[]
   threshold: number
   onThresholdChange: (value: number) => void
   loading?: boolean
+  failed: boolean
+  onRetry: () => void
 }
 
 function formatRatio(value: number): string {
   return `${(value * 100).toFixed(1)}%`
 }
 
-export function AlertsTable({ alerts, threshold, onThresholdChange, loading }: AlertsTableProps) {
+export function AlertsTable({ alerts, threshold, onThresholdChange, loading, failed, onRetry }: AlertsTableProps) {
   return (
     <Card className="border-border/60">
       <CardHeader className="pb-4">
@@ -59,6 +62,8 @@ export function AlertsTable({ alerts, threshold, onThresholdChange, loading }: A
             <Skeleton className="h-6 w-full rounded-md" />
             <Skeleton className="h-6 w-full rounded-md" />
           </div>
+        ) : failed ? (
+          <RequestError message="Could not load anomaly alerts." onRetry={onRetry} />
         ) : alerts.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <div className="mb-3 rounded-full bg-secondary p-3">
